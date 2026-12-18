@@ -1,0 +1,40 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data (large FITS files are not tracked)
+*.fits
+*.fit
+*.fts
+*.fits.gz
+data/raw/*
+data/synthetic/*
+data/processed/*
+results/*
+!data/raw/.gitkeep
+!data/synthetic/.gitkeep
+!data/processed/.gitkeep
+!results/.gitkeep
+
+# Streamlit
+.streamlit/secrets.toml
+
+# IDE / OS
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
