@@ -1,9 +1,9 @@
-# STELLIX Yol Haritası
+﻿# STELLIX Yol Haritası
 
 | Aşama | Kapsam | Durum |
 |-------|--------|-------|
-| 1 | Proje altyapısı (venv, klasör yapısı, bağımlılıklar, CI, smoke testleri) | Tamamlandı (onay bekliyor) |
-| 2 | FITS okuma ve görüntü ön işleme (normalizasyon, gürültü azaltma) | Planlandı |
+| 1 | Proje altyapısı (venv, klasör yapısı, bağımlılıklar, CI, smoke testleri) | Tamamlandı |
+| 2 | FITS okuma, temel görüntü analizi ve görselleştirme (gerçek M4 verisi doğrulandı; onay bekliyor) | Tamamlandı (onay bekliyor) |
 | 3 | Sentetik astronomik görüntü üreteci (bilinen yıldız konumları ve parlaklıkları) | Planlandı |
 | 4 | OpenCV tabanlı yıldız tespit algoritması | Planlandı |
 | 5 | Photutils DAOStarFinder ile karşılaştırma | Planlandı |
@@ -20,3 +20,4 @@
 - Sentetik veriler, kontrollü algoritma değerlendirmelerinde (bilinen yıldız konumu ve parlaklığı) kullanılacak.
 - Bilimsel parlaklık ölçümleri için uygun şekilde kalibre edilmiş FITS görüntüleri kullanılacak.
 - Gerçek referans verisi (ground truth / katalog) olmadan doğruluk metriği raporlanmayacak.
+
