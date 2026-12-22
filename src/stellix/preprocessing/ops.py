@@ -110,6 +110,35 @@ def estimate_background(
     return BackgroundModel(background=maps[0], rms=maps[1])
 
 
+def estimate_background_masked(
+    image: np.ndarray,
+    valid: np.ndarray,
+    box_size: int = 64,
+    source_sigma: float = 3.0,
+    dilate_iterations: int = 6,
+    smooth_sigma: float = 1.5,
+) -> BackgroundModel:
+    """Estimate the background in two passes, excluding bright sources in the second.
+
+    Pass 1 gives a rough model; pixels above ``source_sigma`` (after smoothing)
+    and their dilated surroundings are masked out; pass 2 re-estimates the
+    background from the remaining pixels. This avoids over-subtraction (dark
+    rings) around bright stars and their extended wings.
+    """
+    first = estimate_background(image, valid, box_size=box_size)
+    sub = np.where(valid, image - first.background, np.nan).astype(np.float32)
+    smooth = gaussian_filter_masked(sub, smooth_sigma, valid)
+    finite = valid & np.isfinite(smooth)
+    noise = estimate_noise(smooth, finite)
+    sources = ndimage.binary_dilation(
+        threshold_image(smooth, noise, source_sigma, valid), iterations=dilate_iterations
+    )
+    usable = valid & ~sources
+    if usable.sum() < 0.2 * valid.sum():
+        usable = valid
+    return estimate_background(image, usable, box_size=box_size)
+
+
 def estimate_noise(
     image: np.ndarray, valid: np.ndarray, sigma: float = 3.0, maxiters: int = 5
 ) -> float:
@@ -171,11 +200,13 @@ def preprocess_for_detection(
     gaussian_sigma: float = 1.5,
     box_size: int = 64,
     n_sigma: float = 5.0,
+    mask_sources: bool = True,
 ) -> PreprocessResult:
     """Run mask -> background -> subtraction -> Gaussian smoothing -> sigma threshold."""
     valid = build_valid_mask(image, weight)
     smoothed = gaussian_filter_masked(image, gaussian_sigma, valid)
-    model = estimate_background(image, valid, box_size=box_size)
+    estimator = estimate_background_masked if mask_sources else estimate_background
+    model = estimator(image, valid, box_size=box_size)
     subtracted = np.where(valid, image - model.background, np.nan).astype(np.float32)
     smoothed_sub = gaussian_filter_masked(subtracted, gaussian_sigma, valid)
     noise = estimate_noise(smoothed_sub, valid & np.isfinite(smoothed_sub))
