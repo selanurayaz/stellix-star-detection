@@ -1,0 +1,16 @@
+[theme]
+base = "dark"
+primaryColor = "#A78BFA"
+backgroundColor = "#080D1C"
+secondaryBackgroundColor = "#121B30"
+textColor = "#F1F5F9"
+
+[server]
+# The real MAST file is ~215.6 MB; allow uploads up to 400 MB.
+maxUploadSize = 400
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

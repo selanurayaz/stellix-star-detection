@@ -41,3 +41,5 @@ ignore = ["D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]
+"src/stellix/ui/**" = ["E501"]  # long Turkish UI strings
+"app.py" = ["E501"]
