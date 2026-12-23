@@ -18,10 +18,12 @@ dependencies = [
     "matplotlib>=3.11",
     "plotly>=7.2",
     "streamlit>=1.68",
+    "fastapi>=0.168",
+    "uvicorn>=0.58",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2", "ruff>=0.17"]
+dev = ["pytest>=9.2", "ruff>=0.17", "httpx>=0.29"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -41,3 +43,5 @@ ignore = ["D203", "D213"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]
+"src/stellix/ui/**" = ["E501"]  # long Turkish UI strings
+"app.py" = ["E501"]
