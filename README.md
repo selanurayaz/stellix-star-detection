@@ -88,6 +88,21 @@ Ekran görüntüleri gerçek uygulamadan alınmıştır. Tüm analiz görüntül
 Gerçek veri: Hubble ACS/WFC F606W, hedef M4, `jbqj01020_drc.fits` (Proposal ID 12602, ~215,6 MB, 4224 × 4251 piksel).
 FITS dosyaları **Git'e eklenmez** (`data/raw/` yoksayılır). Ayrıntılar ve doğrulama notları: [docs/DATASET.md](docs/DATASET.md).
 
+| Alan | Değer |
+|---|---|
+| Arşiv | MAST (Mikulski Archive for Space Telescopes), <https://mast.stsci.edu/> |
+| Teleskop / algılayıcı / filtre | HST · ACS/WFC · F606W |
+| Hedef / gözlem tarihi / pozlama | `M-4` (Messier 4) · 2012-04-16 · 2228 s |
+| İçerik | Drizzle ile birleştirilmiş (DRC) görüntü; `SCI` katmanı ELECTRONS/S, `WHT` ağırlık haritası |
+| Dosya adı | `jbqj01020_drc.fits` |
+| Yerleştirileceği yol | `data/raw/jbqj01020_drc.fits` (dosya adı değiştirilmemelidir) |
+| Boyut | 215.642.880 bayt |
+| SHA-256 | `5C536AF6198DF7D1BD5BEBF407BEFD772C51B2BD8216B53B909D8347CC1F3B22` |
+
+**Doğrudan indirme URL'si:** <https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/jbqj01020_drc.fits>
+
+Gerçek veri yalnızca gerçek görüntü analizi için gereklidir; sentetik demo, Sentetik Laboratuvar ve testler onsuz çalışır.
+
 Dosyayı yeniden indirmek (PowerShell, proje kökünde):
 
 ```powershell
@@ -96,23 +111,74 @@ $uri = "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/jbqj0
 Invoke-WebRequest -Uri $uri -OutFile data\raw\jbqj01020_drc.fits.part -UseBasicParsing   # ikili kip, geçici dosya
 (Get-Item data\raw\jbqj01020_drc.fits.part).Length                                     # beklenen: 215642880
 Move-Item data\raw\jbqj01020_drc.fits.part data\raw\jbqj01020_drc.fits -Force          # yalnızca boyut doğruysa
+(Get-FileHash data\raw\jbqj01020_drc.fits -Algorithm SHA256).Hash                      # yukarıdaki SHA-256 ile aynı olmalı
 python scripts/analyze_fits.py                                                         # bütünlük denetimi + istatistik
 ```
 
 Elle indirme: <https://mast.stsci.edu/> → Advanced Search → Mission: HST, Proposal ID: 12602 → `jbqj01020` → *Drizzled/DRC* ürünü.
-`analyze_fits.py` bütünlük denetimini geçmeyen dosyada analiz yapmaz.
+`analyze_fits.py` bütünlük denetimini geçmeyen dosyada analiz yapmaz (kurulum tamamlandıktan sonra çalıştırın).
+Tarayıcıyla indirirseniz dosyayı `data\raw\` klasörüne aynı adla taşımanız yeterlidir.
+
+## Sentetik veri seti
+
+Algoritma değerlendirmesi, konumları ve akıları bilinen yapay yıldız alanlarıyla yapılır
+(`src/stellix/synthetic/generator.py`). Bunlar **gerçek teleskop verisi değildir**.
+
+Üretim adımları: yıldız konumları görüntü içinde tekdüze, toplam akılar log-tekdüze rastgele seçilir; her yıldız
+dairesel 2B Gaussian PSF olarak sabit arka plana eklenir; Poisson (foton) gürültüsü ve ardından Gaussian (okuma)
+gürültüsü uygulanır. Rastgelelik `numpy.random.default_rng(seed)` ile sağlanır; aynı parametre ve aynı NumPy sürümüyle
+aynı görüntü üretilir.
+
+| Parametre | Değer |
+|---|---|
+| Boyut | 512 × 512 piksel |
+| Yıldız sayısı | 100 |
+| PSF FWHM | 3,0 piksel |
+| Arka plan | 100 e⁻ |
+| Toplam akı aralığı | 500 – 50.000 e⁻ (log-tekdüze) |
+| Kenar payı | 10 piksel |
+| Poisson gürültüsü | açık |
+| Gaussian gürültü σ | düşük 2 · orta 8 · yüksek 25 e⁻ |
+| Seed değerleri | 100 – 109 (her seviyede 10 görüntü, toplam 30) |
+
+30 görüntüyü ve ground truth CSV dosyalarını yeniden üretmek (etkin `.venv`, proje kökünde):
+
+```powershell
+@'
+from dataclasses import replace
+from stellix.synthetic import NOISE_LEVELS, SyntheticConfig, generate_synthetic_image, save_synthetic
+
+for level, sigma in NOISE_LEVELS.items():
+    for seed in range(100, 110):
+        config = replace(SyntheticConfig(), gaussian_sigma=sigma, seed=seed)
+        result = generate_synthetic_image(config)
+        save_synthetic(result, f"data/synthetic/{level}", f"synthetic_{level}_seed{seed}")
+'@ | python -
+```
+
+Her görüntü için `.fits` (float32, elektron), `.png` (yalnızca önizleme) ve `_truth.csv` yazılır. CSV sütunları:
+`id`, `x`, `y` (0 tabanlı piksel merkezi koordinatı; `image[y, x]`), `flux` (yıldızın toplam akısı, e⁻),
+`peak_amplitude` (Gaussian tepe genliği, e⁻), `fwhm` (piksel). `data/synthetic/` Git'e eklenmez.
 
 ## Kurulum
 
-Gereksinim: Windows, Python 3.13, Node.js 22+.
+Gereksinim: Windows, Python 3.13, Node.js 22+ (npm ile), ilk kurulumda internet bağlantısı.
+Node 22.15 ile denenmiştir; ESLint'in bazı geliştirme bağımlılıkları 22.18+ istediğinden eski 22.x sürümlerinde `npm ci` uyarı verebilir.
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt -c constraints.txt
 pip install -e . --no-deps
-cd web; npm install; cd ..
+cd web; npm ci; cd ..
+python scripts/run_evaluation.py      # kayıtlı deney sonuçlarını üretir (results/evaluation/)
 ```
+
+`results/` klasörü paylaşıma dahil değildir; `run_evaluation.py` çalıştırılmadan **Algoritma Karşılaştırması** sayfasında
+veri görünmez. Süre ölçümleri bilgisayara göre değişir. Gerçek M4 dosyası yoksa betik yalnızca sentetik deneyleri çalıştırır.
+
+PowerShell betik çalıştırmayı engellerse, yalnızca o pencere için:
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
 
 ## Çalıştırma
 
